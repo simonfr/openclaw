@@ -206,6 +206,17 @@ describe("normalizeModelCompat", () => {
     expect(normalized.compat).toBeUndefined();
   });
 
+  it("leaves api.mistral.ai model untouched", () => {
+    const model = {
+      ...baseModel(),
+      provider: "mistral",
+      baseUrl: "https://api.mistral.ai/v1",
+    };
+    delete (model as { compat?: unknown }).compat;
+    const normalized = normalizeModelCompat(model);
+    expect(normalized.compat).toBeUndefined();
+  });
+
   it("forces supportsDeveloperRole off for Azure OpenAI (Chat Completions, not Responses API)", () => {
     expectSupportsDeveloperRoleForcedOff({
       provider: "azure-openai",

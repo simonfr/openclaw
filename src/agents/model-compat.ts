@@ -6,15 +6,17 @@ function isOpenAiCompletionsModel(model: Model<Api>): model is Model<"openai-com
 
 /**
  * Returns true only for endpoints that are confirmed to be native OpenAI
- * infrastructure and therefore accept the `developer` message role.
+ * infrastructure and therefore accept the `developer` message role,
+ * or providers like Mistral that natively handle `openai-completions`
+ * compat without requiring forced overrides.
  * Azure OpenAI uses the Chat Completions API and does NOT accept `developer`.
- * All other openai-completions backends (proxies, Qwen, GLM, DeepSeek, etc.)
- * only support the standard `system` role.
+ * All other generic openai-completions backends (proxies, Qwen, GLM, DeepSeek, etc.)
+ * only support the standard `system` role and have streaming usage forced off.
  */
-function isOpenAINativeEndpoint(baseUrl: string): boolean {
+function isNativeOrCompatibleEndpoint(baseUrl: string): boolean {
   try {
     const host = new URL(baseUrl).hostname.toLowerCase();
-    return host === "api.openai.com";
+    return host === "api.openai.com" || host.endsWith(".mistral.ai");
   } catch {
     return false;
   }
@@ -61,7 +63,7 @@ export function normalizeModelCompat(model: Model<Api>): Model<Api> {
   // leave compat unchanged and let default native behavior apply.
   // Note: explicit true values are intentionally overridden for non-native
   // endpoints for safety.
-  const needsForce = baseUrl ? !isOpenAINativeEndpoint(baseUrl) : false;
+  const needsForce = baseUrl ? !isNativeOrCompatibleEndpoint(baseUrl) : false;
   if (!needsForce) {
     return model;
   }
